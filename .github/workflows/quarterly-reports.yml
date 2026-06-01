@@ -1,0 +1,71 @@
+name: Quarterly Reports
+
+on:
+  # Runs at 9am AEST on 1st of Jan, Apr, Jul, Oct
+  schedule:
+    - cron: "0 23 31 3,6,9,12 *"  # Night before in UTC
+
+  # Allow manual trigger
+  workflow_dispatch:
+
+jobs:
+  permaconn-fleet:
+    name: Permaconn Fleet Export
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Permaconn export
+        env:
+          PERMACONN_USERNAME: ${{ secrets.PERMACONN_USERNAME }}
+          PERMACONN_PASSWORD: ${{ secrets.PERMACONN_PASSWORD }}
+        run: python atlas/atlas.py
+
+      - name: Upload CSV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: permaconn-fleet-${{ github.run_id }}
+          path: permaconn_fleet.csv
+          retention-days: 90
+
+  spectus-assets:
+    name: Spectus Assets Export
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run Spectus export
+        env:
+          SPECTUS_USERNAME: ${{ secrets.SPECTUS_USERNAME }}
+          SPECTUS_PASSWORD: ${{ secrets.SPECTUS_PASSWORD }}
+        run: python atlas/spectus.py
+
+      - name: Upload CSV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectus-assets-${{ github.run_id }}
+          path: spectus_assets.csv
+          retention-days: 90
